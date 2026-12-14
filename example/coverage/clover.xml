@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  A small demo Clover report for tinkering with the Docker stack.
+
+  It describes the imaginary "shop" application under example/src (the
+  sources themselves are not shipped — the tools answer from the report
+  alone, which is the whole point). Start the stack with:
+
+      docker compose up app
+
+  then ask it questions:
+
+      curl -s localhost:8000/api/mcp -H 'content-type: application/json' \
+        -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"coverage_summary","arguments":{}}}'
+-->
+<coverage generated="1700000000">
+  <project timestamp="1700000000" name="Example Shop">
+    <metrics statements="92" coveredstatements="61" conditionals="14" coveredconditionals="9" methods="18" coveredmethods="14"/>
+    <file name="src/Cart/Cart.php" path="src/Cart/Cart.php">
+      <metrics statements="18" coveredstatements="17"/>
+      <line num="12" type="stmt" count="4"/>
+      <line num="13" type="stmt" count="4"/>
+      <line num="21" type="stmt" count="9"/>
+      <line num="22" type="stmt" count="9"/>
+      <line num="34" type="stmt" count="2"/>
+      <line num="35" type="stmt" count="0"/>
+      <line num="48" type="stmt" count="6"/>
+      <line num="49" type="stmt" count="6"/>
+      <line num="50" type="stmt" count="6"/>
+    </file>
+    <file name="src/Cart/Checkout.php" path="src/Cart/Checkout.php">
+      <metrics statements="24" coveredstatements="9"/>
+      <line num="10" type="stmt" count="3"/>
+      <line num="11" type="stmt" count="3"/>
+      <line num="19" type="stmt" count="0"/>
+      <line num="20" type="stmt" count="0"/>
+      <line num="21" type="stmt" count="0"/>
+      <line num="22" type="cond" count="0"/>
+      <line num="23" type="stmt" count="0"/>
+      <line num="31" type="stmt" count="0"/>
+      <line num="32" type="stmt" count="0"/>
+      <line num="33" type="stmt" count="0"/>
+      <line num="41" type="stmt" count="3"/>
+      <line num="42" type="stmt" count="3"/>
+    </file>
+    <file name="src/Order/Order.php" path="src/Order/Order.php">
+      <metrics statements="15" coveredstatements="14"/>
+      <line num="8" type="stmt" count="7"/>
+      <line num="9" type="stmt" count="7"/>
+      <line num="17" type="stmt" count="5"/>
+      <line num="25" type="stmt" count="5"/>
+      <line num="26" type="cond" count="3"/>
+      <line num="38" type="stmt" count="2"/>
+      <line num="39" type="stmt" count="0"/>
+    </file>
+    <file name="src/Payment/Gateway.php" path="src/Payment/Gateway.php">
+      <metrics statements="20" coveredstatements="4"/>
+      <line num="14" type="stmt" count="6"/>
+      <line num="15" type="stmt" count="0"/>
+      <line num="16" type="stmt" count="0"/>
+      <line num="24" type="stmt" count="0"/>
+      <line num="25" type="stmt" count="0"/>
+      <line num="26" type="stmt" count="0"/>
+      <line num="27" type="stmt" count="0"/>
+      <line num="35" type="stmt" count="1"/>
+      <line num="44" type="stmt" count="0"/>
+      <line num="45" type="stmt" count="0"/>
+      <line num="46" type="stmt" count="0"/>
+    </file>
+    <file name="src/Payment/Refund.php" path="src/Payment/Refund.php">
+      <metrics statements="9" coveredstatements="2"/>
+      <line num="7" type="stmt" count="0"/>
+      <line num="8" type="stmt" count="0"/>
+      <line num="15" type="stmt" count="1"/>
+      <line num="16" type="stmt" count="0"/>
+      <line num="17" type="stmt" count="0"/>
+      <line num="24" type="stmt" count="0"/>
+      <line num="25" type="stmt" count="0"/>
+    </file>
+    <file name="src/Support/Money.php" path="src/Support/Money.php">
+      <metrics statements="6" coveredstatements="6"/>
+      <line num="6" type="stmt" count="120"/>
+      <line num="7" type="stmt" count="120"/>
+      <line num="14" type="stmt" count="40"/>
+      <line num="15" type="stmt" count="40"/>
+    </file>
+  </project>
+</coverage>

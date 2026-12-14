@@ -1,0 +1,7 @@
+# The workspace is bind-mounted into every container; the build context only
+# needs the Dockerfile and the entrypoint. Keep target/ and .git out either
+# way — target/ arrives through the bind mount, and shipping it here would
+# upload hundreds of megabytes on every build.
+target
+.git
+.github
