@@ -1,0 +1,15 @@
+[package]
+name = "code-cov-core"
+description = "Format-agnostic coverage-report parsing core for code-cov-mcp. No web or MCP dependencies."
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+quick-xml = "0.38"
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+
+[lints]
+workspace = true
