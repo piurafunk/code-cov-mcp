@@ -1,0 +1,207 @@
+name: Release
+
+# Modeled on the release workflow of piurafunk/conventional-commits-mcp.
+#
+# Triggered when a commit that is on the default branch is tagged `v*`.
+# Tags outside the default branch are detected and skipped without failing.
+on:
+    push:
+        tags: ['v*']
+
+permissions:
+    contents: read
+
+concurrency:
+    group: release-${{ github.ref }}
+    cancel-in-progress: false
+
+env:
+    CARGO_TERM_COLOR: always
+    CARGO_INCREMENTAL: 0
+
+jobs:
+    prepare:
+        name: Prepare
+        runs-on: ubuntu-latest
+        outputs:
+            version: ${{ steps.version.outputs.version }}
+            on-default-branch: ${{ steps.guard.outputs.on_default_branch }}
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+
+            - name: Check the tag is on the default branch
+              id: guard
+              env:
+                  DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+              run: |
+                  git fetch --no-tags --quiet origin "$DEFAULT_BRANCH"
+                  if git merge-base --is-ancestor "$GITHUB_SHA" "origin/$DEFAULT_BRANCH"; then
+                      echo "on_default_branch=true" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "::notice::Tag ${GITHUB_REF_NAME} is not on $DEFAULT_BRANCH; skipping release."
+                      echo "on_default_branch=false" >> "$GITHUB_OUTPUT"
+                  fi
+
+            - name: Derive version from the tag
+              id: version
+              run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+    build:
+        name: Build ${{ matrix.name }}
+        needs: prepare
+        if: needs.prepare.outputs.on-default-branch == 'true'
+        runs-on: ${{ matrix.runs_on }}
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - name: linux-x64
+                      target: x86_64-unknown-linux-gnu
+                      runs_on: ubuntu-latest
+                      package: tar
+                    - name: linux-x86
+                      target: i686-unknown-linux-gnu
+                      runs_on: ubuntu-latest
+                      package: tar
+                    - name: linux-arm64
+                      target: aarch64-unknown-linux-gnu
+                      runs_on: ubuntu-latest
+                      package: tar
+                    - name: windows-x64
+                      target: x86_64-pc-windows-msvc
+                      runs_on: windows-latest
+                      package: zip
+                    - name: windows-x86
+                      target: i686-pc-windows-msvc
+                      runs_on: windows-latest
+                      package: zip
+                    - name: windows-arm64
+                      target: aarch64-pc-windows-msvc
+                      runs_on: windows-11-arm
+                      package: zip
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  targets: ${{ matrix.target }}
+
+            # The Linux cross toolchains go on the ephemeral runner VMs; the
+            # i686 target links through the runner's multilib, so it needs no
+            # cross compiler of its own.
+            - name: Install aarch64 Linux cross-toolchain
+              if: matrix.target == 'aarch64-unknown-linux-gnu'
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y gcc-aarch64-linux-gnu
+
+            - name: Install i686 Linux cross-linker
+              if: matrix.target == 'i686-unknown-linux-gnu'
+              run: |
+                  sudo apt-get update
+                  sudo apt-get install -y gcc-multilib
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  key: ${{ matrix.target }}
+                  cache-on-failure: true
+
+            - name: Build
+              shell: bash
+              env:
+                  # Point the C toolchain at the cross-compilers so build
+                  # scripts and C dependencies compile for the target. Cargo
+                  # ignores the variables of targets it is not building.
+                  CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
+                  CC_aarch64_unknown_linux_gnu: aarch64-linux-gnu-gcc
+                  AR_aarch64_unknown_linux_gnu: aarch64-linux-gnu-gcc-ar
+              run: cargo build --release --locked --target "${{ matrix.target }}"
+
+            - name: Package
+              shell: bash
+              run: |
+                  version="${{ needs.prepare.outputs.version }}"
+                  name="code-cov-mcp-$version-${{ matrix.name }}"
+                  target="${{ matrix.target }}"
+                  if [ "${{ matrix.package }}" = "zip" ]; then
+                      cp "target/$target/release/code-cov-mcp.exe" "$name.exe"
+                      7z a -mx9 "$name.zip" "$name.exe" > /dev/null
+                      archive="$name.zip"
+                  else
+                      cp "target/$target/release/code-cov-mcp" "$name"
+                      tar czf "$name.tar.gz" "$name"
+                      archive="$name.tar.gz"
+                  fi
+                  if command -v sha256sum > /dev/null 2>&1; then
+                      sha256sum "$archive" > "$archive.sha256"
+                  else
+                      shasum -a 256 "$archive" > "$archive.sha256"
+                  fi
+                  echo "ASSET=$archive" >> "$GITHUB_ENV"
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: code-cov-mcp-${{ needs.prepare.outputs.version }}-${{ matrix.name }}
+                  path: |
+                      ${{ env.ASSET }}
+                      ${{ env.ASSET }}.sha256
+                  if-no-files-found: error
+
+    release:
+        name: Release
+        needs: [prepare, build]
+        if: needs.prepare.outputs.on-default-branch == 'true'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  fetch-depth: 0
+
+            - uses: actions/download-artifact@v4
+              with:
+                  pattern: code-cov-mcp-${{ needs.prepare.outputs.version }}-*
+                  path: dist
+                  merge-multiple: true
+
+            - name: Collect the pull requests in this release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  TAG: ${{ github.ref_name }}
+              run: |
+                  previous=$(git describe --tags --abbrev=0 "$TAG^" 2> /dev/null || true)
+                  {
+                      echo "## Pull requests"
+                      echo
+                      if [ -z "$previous" ]; then
+                          echo "First tagged release."
+                      else
+                          echo "Merged since [$previous](https://github.com/${{ github.repository }}/releases/tag/$previous):"
+                          echo
+                          git log --no-merges --format='%H' "$previous..$TAG" |
+                              while read -r sha; do
+                                  gh api "repos/${{ github.repository }}/commits/$sha/pulls" \
+                                      --jq '.[] | "- \(.title) (#\(.number))"'
+                              done |
+                              sort -u
+                      fi
+                      echo
+                      echo "## Binaries"
+                      echo
+                      echo '```'
+                      cat dist/*.sha256
+                      echo '```'
+                  } > release-notes.md
+                  cat release-notes.md
+
+            - name: Create the release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  TAG: ${{ github.ref_name }}
+              run: |
+                  gh release create "$TAG" dist/* \
+                      --title "$TAG" \
+                      --notes-file release-notes.md
