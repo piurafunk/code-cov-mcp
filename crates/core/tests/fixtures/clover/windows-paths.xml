@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<coverage>
+  <project timestamp="1700000000">
+    <file name="C:\repo\app\src\Foo.php" path="src/Foo.php">
+      <metrics statements="1" coveredstatements="1"/>
+      <line num="10" type="stmt" count="2"/>
+    </file>
+    <file name="D:\repo\app\src\Nested\Deep.php">
+      <line num="7" type="stmt" count="0"/>
+    </file>
+  </project>
+</coverage>

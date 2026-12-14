@@ -1,0 +1,52 @@
+# code-cov-mcp development stack: Alpine containers with the repository
+# bind-mounted into each, so the Rust toolchain never touches the host.
+#
+# `docker compose up -d` builds the workspace once and serves the HTTP MCP
+# server on http://localhost:8000, watching the sources and rebuilding on
+# change (WATCH=true). A compile failure prints the errors and the watcher
+# stays alive — fix the code and the next change recovers. A `tools` command
+# container stays up for `docker compose exec tools cargo test` and friends.
+# Nothing here restart-loops: compose runs every service with restart: "no".
+# See README.md ("Development in Docker").
+
+name: code-cov-mcp
+
+# One cargo-home (registry + build cache) serves both rust roles: same
+# pinned toolchain, same workspace. Build output stays in the checkout's own
+# `target/`, which the bind mount already shares.
+x-rust-volumes: &rust-volumes
+    - .:/app
+    - cargo-cache:/usr/local/cargo
+
+services:
+    # The compiling service: builds the workspace, then serves the HTTP MCP
+    # server from that build, restarting it on every source change.
+    app:
+        build:
+            context: .
+            dockerfile: docker/rust.Dockerfile
+        environment:
+            # Point the server at the demo report so the stack answers
+            # questions out of the box. Override by editing this file.
+            CODE_COV_ROOT: /app
+            CODE_COV_REPORT: /app/example/coverage/clover.xml
+            # Rebuild and restart the server on source changes.
+            WATCH: 'true'
+        volumes: *rust-volumes
+        ports:
+            - '8000:8000'
+        restart: 'no'
+
+    # Command container: cargo, clippy, rustfmt, and the built binary over
+    # the same shared workspace. Reach it with
+    # `docker compose exec tools cargo test --workspace`.
+    tools:
+        build:
+            context: .
+            dockerfile: docker/rust.Dockerfile
+        command: ['idle']
+        volumes: *rust-volumes
+        restart: 'no'
+
+volumes:
+    cargo-cache:

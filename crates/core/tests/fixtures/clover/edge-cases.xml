@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<coverage>
+  <project timestamp="1700000000">
+    <file name="src/Zero.php">
+      <metrics statements="0" coveredstatements="0"/>
+    </file>
+    <file name="src/NoMetrics.php">
+      <line num="2" type="stmt" count="0"/>
+      <line num="3" type="stmt" count="5"/>
+      <line num="4" type="cond" count="0"/>
+    </file>
+    <file name="src/NoLines.php"/>
+  </project>
+</coverage>

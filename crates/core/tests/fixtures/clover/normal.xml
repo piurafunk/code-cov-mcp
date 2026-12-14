@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<coverage generated="1700000000">
+  <project timestamp="1700000000" name="Example">
+    <metrics statements="5" coveredstatements="3" conditionals="1" coveredconditionals="1" methods="2" coveredmethods="2"/>
+    <file name="src/Foo.php" path="src/Foo.php">
+      <metrics statements="3" coveredstatements="2" conditionals="1" coveredconditionals="1"/>
+      <line num="4" type="stmt" count="1"/>
+      <line num="5" type="stmt" count="0"/>
+      <line num="9" type="cond" count="1"/>
+      <line num="12" type="stmt" count="7"/>
+    </file>
+    <file name="src/Bar/Baz.php" path="src/Bar/Baz.php">
+      <metrics statements="2" coveredstatements="1"/>
+      <line num="3" type="stmt" count="0"/>
+      <line num="8" type="stmt" count="4"/>
+    </file>
+  </project>
+</coverage>

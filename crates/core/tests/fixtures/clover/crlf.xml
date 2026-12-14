@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<coverage>
+  <project timestamp="1700000000">
+    <file name="src/Foo.php">
+      <metrics statements="2" coveredstatements="1"/>
+      <line num="1" type="stmt" count="1"/>
+      <line num="2" type="stmt" count="0"/>
+    </file>
+  </project>
+</coverage>
