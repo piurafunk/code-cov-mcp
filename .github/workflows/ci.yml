@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: fmt, clippy, test
+    runs-on: ubuntu-latest
+    # The same image the Docker dev stack builds on, so CI proves exactly
+    # what local container development proves — and the host runner never
+    # installs a Rust toolchain of its own.
+    container: rust:1-alpine
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # rust-toolchain.toml pins stable with rustfmt and clippy; install it
+      # once, up front, so the lint steps don't race rustup's auto-install.
+      - name: Install the pinned toolchain
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            /usr/local/cargo/registry
+            /usr/local/cargo/bin
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      - name: Format check
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --workspace
