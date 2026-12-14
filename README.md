@@ -156,11 +156,16 @@ example/        a demo Clover report for the Docker stack
 docs/           the MCP tool reference
 ```
 
-## CI
+## CI and releases
 
 GitHub Actions runs `cargo fmt --check`, `cargo clippy -- -D warnings`, and
-`cargo test --workspace` in the same `rust:1-alpine` container as local
-development (`.github/workflows/ci.yml`).
+`cargo test --workspace` (`.github/workflows/ci.yml`).
+
+Pushing a `v*` tag that is on the default branch triggers
+`.github/workflows/release.yml`: it builds the binary for Linux and Windows
+across x64, ARM64, and x32, packages each target with a SHA-256 checksum,
+and publishes everything to a GitHub Release with generated notes listing
+the merged pull requests.
 
 ## License
 
